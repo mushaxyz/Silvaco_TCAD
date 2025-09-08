@@ -1,0 +1,81 @@
+go athena
+# --- Mesh
+line x loc=0.00 spac=0.10
+line x loc=0.2 spac=0.006
+line x loc=0.4 spac=0.006
+line x loc=0.5 spac=0.01
+
+line y loc=0.00 spac=0.002
+line y loc=0.2 spac=0.005
+line y loc=0.5 spac=0.05
+line y loc=0.8 spac=0.15
+
+# --- Substrate
+init silicon c.boron=1.0e15 orientation=100 two.d
+# Oxidation
+diffus time=250 minutes temp=1250 dryo2 
+# --- Etch
+etch oxide all 
+# --- Oxidation
+diffus time=50 minutes temp=1000 dryo2 
+# --- Deposit Polysilicon 
+deposit polysilicon thick=0.2 divisions=10 
+# --- Etching Polysilicon left 0.35 um
+etch polysilicon left p1.x=0.35 
+# --- Oxidation ---
+diffus time=10 minutes temp=1000 dryo2 
+# --- Ion Implant
+implant arsenic dose=5.0e14 energy=50 tilt=0 rotation=0 crystal 
+# --- Etch Left SiO2
+etch oxide left p1.x=0.2 
+# --- Etch Above SiO2
+etch oxide above p1.y=0.005 
+# --- Deposit Al 
+deposit aluminum thick=0.05 divisions=10 
+# --- Etch Al Right
+etch aluminum right p1.x=0.18 
+
+struct mirror right
+electrode name=Gate x=0.50 
+electrode name=Source x=0.10 
+electrode name=Drain x=0.90 
+electrode name=Substrate backside 
+
+# Plot
+struct outfile=mosfet.str
+tonyplot mosfet.str
+
+######################### Sove  #########################
+go atlas
+contact name=gate n.poly
+interface qf=3e10
+
+## Load structure from ATHENA
+#mesh infile=mosfet.str
+
+# Physics models
+models srh cvt boltzman print numcarr=2 temperature=300
+method newton itlimit=25 trap atrap=0.5 maxtrap=4 autonr nrcriterion=0.1 tol.time=0.005 dt.min=1e-25
+
+# Initial solution
+solve init
+
+# -------- Gate Bias = 1V --------
+solve vgate=1
+log outf=mos1.log
+solve name=drain vdrain=0 vfinal=3.3 vstep=0.3
+
+# -------- Gate Bias = 2V --------
+solve init
+solve vgate=2
+log outf=mos2.log
+solve name=drain vdrain=0 vfinal=3.3 vstep=0.3
+
+# -------- Gate Bias = 3V --------
+solve init
+solve vgate=3
+log outf=mos3.log
+solve name=drain vdrain=0 vfinal=3.3 vstep=0.3
+
+# Plot
+tonyplot -overlay mos1.log mos2.log mos3.log
